@@ -72,7 +72,7 @@
   </script>
 </head>
 <body>
-  
+  <!-- Minimal Top HUD -->
   <div class="fixed top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
     <div class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-950/75 border border-white/15 backdrop-blur-md">
       <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
@@ -89,7 +89,7 @@
     </div>
   </div>
 
-
+  <!-- Bottom Explode Slider & Hint -->
   <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-auto">
     <div class="flex items-center gap-3 px-4 py-2 rounded-full bg-zinc-950/80 border border-white/15 backdrop-blur-md">
       <span class="text-[11px] font-medium uppercase tracking-widest text-zinc-400">Assembled</span>
@@ -105,7 +105,9 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-
+    // =========================================================
+    // 1. SCENE, CAMERA, RENDERER & STUDIO LIGHTING
+    // =========================================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
 
@@ -126,7 +128,7 @@
     controls.maxDistance = 26;
     controls.target.set(0, 0, 0);
 
- 
+    // Procedural PMREM studio light tent (no external HDR/RoomEnvironment addon required)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
     envScene.background = new THREE.Color(0x070707);
@@ -152,6 +154,7 @@
     });
     scene.environment = pmrem.fromScene(envScene, 0.035).texture;
 
+    // Direct Key, Fill & Rim lights for unmistakable dial color and crisp bezel contrast
     scene.add(new THREE.AmbientLight(0xffffff, 0.42));
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -166,7 +169,9 @@
     rimLight.position.set(0, 6, -10);
     scene.add(rimLight);
 
- 
+    // =========================================================
+    // 2. PROCEDURAL TEXTURES (BRUSHED STEEL, EMERALD DIAL, MOVEMENT)
+    // =========================================================
     function createBrushedTextures() {
       const size = 256;
       const rCanvas = document.createElement('canvas');
@@ -204,16 +209,16 @@
       const cx = size / 2;
       const cy = size / 2;
 
-    
+      // Rich, unmistakable Emerald / Mint-Green radial gradient
       const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, size * 0.495);
-      grad.addColorStop(0.0, '#14965b');   
-      grad.addColorStop(0.45, '#0b6e41');  
-      grad.addColorStop(0.88, '#054428');  
-      grad.addColorStop(1.0, '#043620');  
+      grad.addColorStop(0.0, '#14965b');   // vivid mint emerald center glow
+      grad.addColorStop(0.45, '#0b6e41');  // rich Rolex green mid ring
+      grad.addColorStop(0.88, '#054428');  // deep emerald
+      grad.addColorStop(1.0, '#043620');   // deep forest edge
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-     
+      // Anisotropic radial sunburst rays in bright mint green
       ctx.save();
       ctx.translate(cx, cy);
       for (let i = 0; i < 720; i++) {
@@ -231,14 +236,14 @@
       }
       ctx.restore();
 
-      
+      // Subtle outer chapter ring frame
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, size * 0.478, 0, Math.PI * 2);
       ctx.stroke();
 
- )
+      // Crisp white minute track ticks & 5-minute numerals (05 to 60)
       ctx.fillStyle = '#f8fafc';
       ctx.font = '600 18px Inter, sans-serif';
       ctx.textAlign = 'center';
@@ -268,7 +273,7 @@
         }
       }
 
-      
+      // Crisp white dial typography
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -293,7 +298,7 @@
       ctx.fillStyle = '#e2e8f0';
       ctx.fillText('SWISS   MADE', cx, cy + size * 0.415);
 
-      
+      // Framed white date window at 3 o'clock showing "28"
       const dateX = cx + size * 0.315;
       const dateY = cy;
       ctx.fillStyle = '#070b09';
@@ -356,7 +361,9 @@
       return tex;
     }
 
- 
+    // =========================================================
+    // 3. PBR MATERIALS
+    // =========================================================
     const { roughnessMap: brushedRough, bumpMap: brushedBump } = createBrushedTextures();
     const dialTex = createEmeraldSunburstDialTexture();
     const genevaTex = createGenevaStripesTexture();
@@ -395,7 +402,7 @@
         metalness: 0.15,
         roughness: 0.92
       }),
-      
+      // LOW-to-MODERATE metalness + subtle green emissive so emerald ALWAYS pops
       emeraldSunburstDial: new THREE.MeshStandardMaterial({
         map: dialTex,
         metalness: 0.25,
@@ -409,7 +416,7 @@
         emissiveIntensity: 0.25,
         roughness: 0.25
       }),
-      
+      // Very transparent crystal: NEVER washes out or hides the emerald dial
       sapphireCrystal: new THREE.MeshPhysicalMaterial({
         color: 0xeef6ff,
         transparent: true,
@@ -454,7 +461,9 @@
       })
     };
 
-
+    // =========================================================
+    // 4. WATCH ASSEMBLY & 8-LAYER EXPLODABLE ARCHITECTURE
+    // =========================================================
     const watchRoot = new THREE.Group();
     scene.add(watchRoot);
 
@@ -469,6 +478,7 @@
       return g;
     }
 
+    // --- LAYER 1: Sapphire Crystal & Cyclops Lens ---
     const crystalLayer = registerLayer('SapphireCrystal', 0.26, 2.25);
     const crystalDisc = new THREE.Mesh(
       new THREE.CylinderGeometry(1.88, 1.88, 0.03, 96),
@@ -486,7 +496,7 @@
     cyclops.renderOrder = 11;
     crystalLayer.add(cyclops);
 
-     
+    // --- LAYER 2: 72-Facet Diamond-Cut Fluted Bezel ---
     const bezelLayer = registerLayer('FlutedBezel', 0.18, 1.55);
     const bezelInnerLip = new THREE.Mesh(
       new THREE.TorusGeometry(1.90, 0.028, 16, 96),
@@ -524,7 +534,8 @@
     bezelBaseRing.position.y = -0.024;
     bezelLayer.add(bezelBaseRing);
 
-    
+    // --- LAYER 3: Emerald Sunburst Dial, Rehaut, Crown Emblem, Batons & Hands ---
+    // Placed cleanly at baseY = 0.14 (well above mainplate at -0.18) with zero Z-fighting
     const dialLayer = registerLayer('EmeraldDialAndHands', 0.14, 0.88);
     const dialDisc = new THREE.Mesh(
       new THREE.CircleGeometry(1.86, 96),
@@ -534,7 +545,7 @@
     dialDisc.position.y = 0.0;
     dialLayer.add(dialDisc);
 
-  
+    // Mirror-polished vertical inner rehaut framing the circular dial
     const rehaut = new THREE.Mesh(
       new THREE.CylinderGeometry(1.90, 1.855, 0.14, 96, 1, true),
       materials.mirrorSteel
@@ -550,7 +561,7 @@
     rehautRim.position.y = 0.14;
     dialLayer.add(rehautRim);
 
-    
+    // Applied 5-pointed Crown emblem at 12 o'clock
     const crownEmblem = new THREE.Group();
     crownEmblem.position.set(0, 0.025, -1.26);
     const crownBase = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.016, 10, 24), materials.mirrorSteel);
@@ -575,7 +586,7 @@
     });
     dialLayer.add(crownEmblem);
 
-    
+    // Luminous white-gold baton hour markers (skip 12 crown & 3 date window)
     for (let i = 0; i < 12; i++) {
       if (i === 0 || i === 3) continue;
       const angle = (i / 12) * Math.PI * 2;
@@ -601,7 +612,7 @@
       dialLayer.add(lumeStrip);
     }
 
-   
+    // Polished White-Gold Hands (default ~10:10 with sweeping second hand)
     const hourHandGroup = new THREE.Group();
     hourHandGroup.position.y = 0.055;
     const hBody = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.022, 1.02), materials.mirrorSteel);
@@ -628,7 +639,7 @@
     secHandGroup.add(sNeedle, sCap);
     dialLayer.add(secHandGroup);
 
-    
+    // --- LAYER 4: 31-Day Calendar Date Ring ---
     const dateLayer = registerLayer('DateRing', -0.04, 0.30);
     const dateRing = new THREE.Mesh(
       new THREE.RingGeometry(1.12, 1.56, 64),
@@ -637,7 +648,7 @@
     dateRing.rotation.x = -Math.PI / 2;
     dateLayer.add(dateRing);
 
-
+    // --- LAYER 5: Case Body, Beveled Lugs, Winding Crown & Oyster Bracelet ---
     const caseLayer = registerLayer('CaseAndBracelet', -0.14, 0.0);
     const caseMid = new THREE.Mesh(
       new THREE.CylinderGeometry(2.16, 2.08, 0.48, 96),
@@ -645,7 +656,7 @@
     );
     caseLayer.add(caseMid);
 
-    
+    // Winding crown & crown guards at 3 o'clock
     const crownTube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.35, 24), materials.mirrorSteel);
     crownTube.rotation.z = Math.PI / 2;
     crownTube.position.set(2.15, 0.02, 0);
@@ -656,7 +667,7 @@
     windingCrown.position.set(2.36, 0.02, 0);
     caseLayer.add(windingCrown);
 
-  
+    // Brushed beveled lugs tapering cleanly into the Oyster bracelet
     function createLug(xSign, zSign) {
       const lugShape = new THREE.Shape();
       lugShape.moveTo(0, 0);
@@ -683,6 +694,7 @@
     }
     caseLayer.add(createLug(1, 1), createLug(-1, 1), createLug(1, -1), createLug(-1, -1));
 
+    // Extended Oyster 3-Link Bracelet (10 links per side)
     function createBeveledLink(width, depth, thickness, bevel = 0.026) {
       const hw = (width - bevel * 2) / 2;
       const ht = (thickness - bevel * 2) / 2;
@@ -766,7 +778,7 @@
     });
     caseLayer.add(braceletGroup);
 
-    
+    // --- LAYER 6: Rhodium Mainplate, Bridges, Gear Train, 4 Hz Balance & Ruby Jewels ---
     const movementLayer = registerLayer('MovementMainplate', -0.18, -0.68);
     const mainplate = new THREE.Mesh(
       new THREE.CylinderGeometry(1.74, 1.74, 0.14, 64),
@@ -774,7 +786,7 @@
     );
     movementLayer.add(mainplate);
 
-    
+    // Going train gears
     function createGear(radius, teeth, mat) {
       const g = new THREE.Group();
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.05, teeth * 2), mat);
@@ -796,7 +808,7 @@
     thirdWheel.position.set(0.65, 0.09, -0.25);
     movementLayer.add(thirdWheel);
 
-    
+    // 4 Hz Balance Wheel
     const balanceWheel = new THREE.Group();
     balanceWheel.position.set(-0.35, 0.12, 0.85);
     const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 12, 36), materials.brassGear);
@@ -806,13 +818,14 @@
     balanceWheel.add(bRim, bBridge, bJewel);
     movementLayer.add(balanceWheel);
 
-    
+    // Blued screws around bridges
     [[-0.9, 0.10, -0.7], [0.85, 0.10, -0.8], [0.9, 0.10, 0.55], [-0.85, 0.10, 0.55]].forEach(([x, y, z]) => {
       const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 16), materials.bluedSteel);
       screw.position.set(x, y, z);
       movementLayer.add(screw);
     });
 
+    // --- LAYER 7: Automatic Winding Rotor ---
     const rotorLayer = registerLayer('AutomaticRotor', -0.32, -1.42);
     const rotorDisc = new THREE.Mesh(
       new THREE.CylinderGeometry(1.62, 1.62, 0.06, 64, 1, false, 0, Math.PI),
@@ -825,7 +838,7 @@
     rotorRim.rotation.x = Math.PI / 2;
     rotorLayer.add(rotorDisc, rotorRim);
 
-    
+    // --- LAYER 8: Exhibition Caseback ---
     const casebackLayer = registerLayer('ExhibitionCaseback', -0.42, -2.18);
     const backRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.92, 0.14, 16, 72),
@@ -839,7 +852,9 @@
     backGlass.rotation.x = Math.PI / 2;
     casebackLayer.add(backRing, backGlass);
 
-   
+    // =========================================================
+    // 5. HUD CONTROLS, CAMERA PRESETS & ANIMATION LOOP
+    // =========================================================
     let targetExplode = 0;
     let currentExplode = 0;
     const slider = document.getElementById('explodeSlider');
@@ -897,19 +912,19 @@
       requestAnimationFrame(animate);
       const t = performance.now() * 0.001;
 
-    
+      // Smoothly interpolate explode stack
       currentExplode += (targetExplode - currentExplode) * 0.08;
       layers.forEach((layer) => {
         layer.position.y = layer.userData.baseY + layer.userData.explodeOffsetY * currentExplode;
       });
 
-      
+      // Live 28,800 vph (8 beats/sec) sweeping second hand + 10:10 default display
       const steppedSec = Math.floor(t * 8) / 8;
       hourHandGroup.rotation.y = -(10.17 / 12) * Math.PI * 2;
       minHandGroup.rotation.y = -(10 / 60) * Math.PI * 2;
       secHandGroup.rotation.y = -((steppedSec % 60) / 60) * Math.PI * 2;
 
-     
+      // Working interior movement animations
       balanceWheel.rotation.y = Math.sin(t * Math.PI * 8) * 1.45;
       centerWheel.rotation.y = -t * 0.12;
       thirdWheel.rotation.y = t * 0.28;
